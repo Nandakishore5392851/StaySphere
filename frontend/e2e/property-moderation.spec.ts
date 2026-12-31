@@ -1,0 +1,84 @@
+import { expect, test } from "./fixtures";
+import type { ModerationCase, PropertyReport } from "../src/moderation-types";
+
+test("report, admin suspension, owner appeal and restoration keep publication explicit", async ({ browser, baseURL }, testInfo) => {
+  const property = { id: 7, venue_id: 1, title: "Riverside apartment", city: "Northport", description: "Bright apartment with a terrace near the river.", offer_type: "sale", area_sqm: 60, rooms: 2, price_cents: 14000000, currency: "EUR", contact_email: "owner@example.com", is_published: true };
+  const listing: ModerationCase = { id: 7, title: property.title, state: "clear", version: 0, note: "", appeal: "", is_published: true };
+  let report: PropertyReport | null = null;
+  const customer = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  const owner = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  const admin = await browser.newContext({ baseURL });
+  try {
+    for (const [context, role, id] of [[customer, "customer", 2], [owner, "owner", 1], [admin, "admin", 4]] as const) {
+      await context.addInitScript(() => localStorage.setItem("staysphere_token", "test-member"));
+      await context.route("**/api/auth/me", route => route.fulfill({ json: { id, role, email: `${role}@example.com` } }));
+      await context.route("**/api/favorites/properties/status?*", route => route.fulfill({ json: { property_ids: [] } }));
+      await context.route("**/api/properties/7", route => listing.is_published ? route.fulfill({ json: property }) : route.fulfill({ status: 404, json: { detail: "Listing not found" } }));
+      await context.route("**/api/properties/7/reports", route => {
+        const body = route.request().postDataJSON();
+        expect(role).toBe("customer"); expect(body.request_id).toBeTruthy();
+        report = { id: 1, property_id: 7, category: body.category, details: body.details, status: "pending", listing: { ...listing }, created_at: "2026-10-03T08:00:00Z", resolved_at: null, snapshot: { ...property } };
+        return route.fulfill({ status: 201, json: report });
+      });
+      await context.route("**/api/property-reports/mine?*", route => route.fulfill({ json: { items: role === "customer" && report ? [{ ...report, listing: { ...listing, note: "", appeal: "" } }] : [], total: role === "customer" && report ? 1 : 0, has_next: false } }));
+      await context.route("**/api/admin/property-reports?*", route => {
+        const items = report?.status === new URL(route.request().url()).searchParams.get("status") ? [{ ...report, listing }] : [];
+        return route.fulfill({ json: { items, total: items.length, has_next: false } });
+      });
+      await context.route(/\/api\/(admin|owner)\/property-moderation\?/, route => route.fulfill({ json: { items: listing.version ? [listing] : [], total: listing.version ? 1 : 0, has_next: false } }));
+      await context.route(/\/api\/(admin\/properties\/7\/reports\/1\/decision|properties\/7\/moderation)$/, route => {
+        const body = route.request().postDataJSON();
+        expect(body.version).toBe(listing.version);
+        expect(body.request_id).toBeTruthy();
+        if (body.action === "hide") { expect(role).toBe("admin"); listing.state = "suspended"; listing.note = body.note; listing.is_published = false; report!.status = "action_taken"; }
+        else if (body.action === "appeal") { expect(role).toBe("owner"); listing.state = "appealed"; listing.appeal = body.note; }
+        else { expect(role).toBe("admin"); expect(body.action).toBe("restore"); listing.state = "clear"; listing.note = body.note; }
+        listing.version++;
+        return route.fulfill({ json: listing });
+      });
+    }
+    const guestPage = await customer.newPage();
+    await guestPage.goto("/properties/7");
+    await guestPage.getByRole("button", { name: "Report listing" }).click();
+    await guestPage.getByRole("button", { name: "Submit report" }).click();
+    await expect(guestPage.getByLabel("Issue description")).toBeFocused();
+    await expect(guestPage.getByLabel("Issue description")).toHaveAttribute("aria-invalid", "true");
+    await expect(guestPage.getByRole("alert")).toContainText("at least 10 characters");
+    await guestPage.getByLabel("Issue description").fill("The photos and address do not match the description.");
+    await guestPage.getByRole("button", { name: "Close form" }).focus();
+    await guestPage.keyboard.press("Enter");
+    await expect(guestPage.getByRole("button", { name: "Report listing" })).toBeFocused();
+    await expect(guestPage.getByRole("button", { name: "Report listing" })).toHaveAttribute("aria-expanded", "false");
+    expect(report).toBeNull();
+    await guestPage.keyboard.press("Enter");
+    await expect(guestPage.getByLabel("Issue description")).toHaveValue("The photos and address do not match the description.");
+    await guestPage.getByRole("button", { name: "Submit report" }).click();
+    await expect(guestPage.getByText("Your report has been sent to an administrator.")).toBeVisible();
+    await expect(guestPage.getByRole("status")).toBeFocused();
+    const adminPage = await admin.newPage();
+    await adminPage.goto("/moderation");
+    await adminPage.getByLabel("Action").selectOption("hide");
+    await adminPage.getByLabel("Reason for owner and administration").fill("Please fix the inaccurate description and photos.");
+    await adminPage.getByRole("button", { name: "Suspend listing" }).click();
+    await expect(adminPage.getByText("No items to display.")).toBeVisible();
+    await guestPage.reload();
+    await expect(guestPage.getByRole("heading", { name: "Listing unavailable." })).toBeVisible();
+    const ownerPage = await owner.newPage();
+    await ownerPage.goto("/moderation");
+    await ownerPage.getByRole("button", { name: "Decisions on my listings" }).click();
+    await expect(ownerPage.getByText(/Administrator note/)).toBeVisible();
+    await expect(ownerPage.getByText("The photos and address do not match the description.")).toHaveCount(0);
+    await ownerPage.getByLabel("Reason for owner and administration").fill("Description has been fixed; please review again.");
+    await ownerPage.getByRole("button", { name: "Request another review" }).click();
+    await expect(ownerPage.getByText("Pending review", { exact: true })).toBeVisible();
+    expect(await ownerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await ownerPage.screenshot({ path: testInfo.outputPath("owner-moderation-mobile.png"), fullPage: true });
+    await adminPage.getByRole("button", { name: "Decisions & owner requests" }).click();
+    await adminPage.getByLabel("Reason for owner and administration").fill("Corrections verified, you may publish the draft.");
+    await adminPage.getByRole("button", { name: "Lift publishing ban" }).click();
+    await expect(adminPage.getByText(/Publishing ban has been lifted/)).toBeVisible();
+    expect(listing.is_published).toBe(false);
+    await guestPage.reload();
+    await expect(guestPage.getByRole("heading", { name: "Listing unavailable." })).toBeVisible();
+  } finally { await customer.close(); await owner.close(); await admin.close(); }
+});

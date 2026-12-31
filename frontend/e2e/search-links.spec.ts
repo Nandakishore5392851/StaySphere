@@ -1,0 +1,42 @@
+import { expect, test } from "./fixtures";
+
+test("search links restore filters, pagination, reload and browser history", async ({ page }) => {
+  const listing = { id: 7, venue_id: 1, title: "Apartment for rent", city: "Northport", description: "Bright apartment in a quiet part of town.", offer_type: "long_term", area_sqm: 30, rooms: 0, price_cents: 60000, currency: "EUR", contact_email: "owner@example.com", is_published: true };
+  const requests: URLSearchParams[] = [];
+  await page.route("**/api/properties?*", route => {
+    const params = new URL(route.request().url()).searchParams;
+    requests.push(params);
+    const offset = Number(params.get("offset"));
+    return route.fulfill({ json: { items: [listing], total: 25, limit: 12, offset, has_next: offset < 24 } });
+  });
+  const link = "/?city=Northport&offer_type=long_term&currency=EUR&max_price_cents=75000&rooms=0&sort=price_asc&offset=12";
+  await page.goto(link);
+  await expect(page.getByText("Page 2")).toBeVisible();
+  await expect(page.getByPlaceholder("City or destination")).toHaveValue("Northport");
+  await page.getByText("Advanced filters & sorting").click();
+  await expect(page.getByLabel("Max price", { exact: true })).toHaveValue("750");
+  await expect(page.getByLabel("Rooms")).toHaveValue("0");
+  expect(requests.at(-1)?.get("rooms")).toBe("0");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/offset=24/);
+  await page.reload();
+  await expect(page.getByText("Page 3")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("Page 2")).toBeVisible();
+  await page.goForward();
+  await expect(page.getByText("Page 3")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Page 1")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("Page 3")).toBeVisible();
+  await expect(page.getByPlaceholder("City or destination")).toHaveValue("Northport");
+  await page.getByRole("button", { name: "Copy search link" }).click();
+  await expect(page.getByText("Search link copied.").or(page.getByLabel("Copy search link manually"))).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/?offer_type=invalid&rooms=-1&check_in=bad&offset=Infinity&token=secret");
+  await expect(page.getByText("Page 1")).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  expect(requests.at(-1)?.has("check_in")).toBe(false);
+});
