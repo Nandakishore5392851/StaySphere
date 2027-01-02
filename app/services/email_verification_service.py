@@ -83,7 +83,8 @@ class EmailVerificationService:
                 email,
                 "StaySphere — email address verification",
                 f"Confirm your email address by opening the link:\n{link}\n\n"
-                f"This link is valid for {settings.EMAIL_VERIFICATION_EXPIRE_MINUTES} minutes. "
+                f"This link is valid for "
+                f"{settings.EMAIL_VERIFICATION_EXPIRE_MINUTES} minutes. "
                 "If you did not request this message, please ignore it.",
             )
         except Exception:

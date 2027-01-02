@@ -94,7 +94,9 @@ def seed(session):
     session.add_all(
         [
             PropertyListing(id=1, **listing_data()),
-            PropertyListing(id=2, **listing_data(title="Second listing for same apartment")),
+            PropertyListing(
+                id=2, **listing_data(title="Second listing for same apartment")
+            ),
         ]
     )
     session.commit()

@@ -141,7 +141,8 @@ def normalize_search_payload(raw: dict[str, Any]) -> PropertySearch:
     check_out = _parse_iso_date(raw.get("check_out"))
     guests = data.get("guests")
 
-    # Availability search requires short_stay, check_in, check_out (1-90 nights), and guests.
+    # Availability search requires short_stay, check_in, check_out (1-90 nights),
+    # and guests.
     if (
         data.get("offer_type") == "short_stay"
         and check_in is not None
@@ -184,17 +185,22 @@ def normalize_search_payload(raw: dict[str, Any]) -> PropertySearch:
 
 
 async def parse_natural_language_search(query: str) -> AISearchResponse:
-    """Parse a user's natural-language property search query into PropertySearch filters."""
+    """Parse a natural-language search query into property filters."""
     today = date.today().isoformat()
     system_prompt = (
-        "You convert real-estate and short-stay property search queries into structured JSON filters. "
+        "You convert real-estate and short-stay property search queries into "
+        "structured JSON filters. "
         f"Today's date is {today}. "
         "Rules: "
-        "1. Convert prices into integer cents (multiply amount by 100, e.g. 700 EUR -> 70000). "
-        "2. Use offer_type='short_stay' for nightly stays/vacations/weekends, 'long_term' for monthly rentals, "
+        "1. Convert prices into integer cents (multiply amount by 100, "
+        "e.g. 700 EUR -> 70000). "
+        "2. Use offer_type='short_stay' for nightly stays/vacations/weekends, "
+        "'long_term' for monthly rentals, "
         "and 'sale' for buying. "
-        "3. Only set check_in and check_out (YYYY-MM-DD) and guests when offer_type is 'short_stay'. "
-        "4. Only include fields clearly implied by the query; leave everything else null. "
+        "3. Only set check_in and check_out (YYYY-MM-DD) and guests when "
+        "offer_type is 'short_stay'. "
+        "4. Only include fields clearly implied by the query; "
+        "leave everything else null. "
         "5. Provide a concise English applied_summary describing the extracted filters."
     )
     raw = await generate_json(

@@ -102,7 +102,9 @@ async def test_explicit_optin_matching_dedup_and_rename(store):
     old.first_published_at = datetime.now(UTC) - timedelta(seconds=1)
     session.commit()
     search = await searches.save(
-        SavedSearchWrite(name="Mountain", path="/?city=Pine Ridge&offer_type=short_stay"),
+        SavedSearchWrite(
+            name="Mountain", path="/?city=Pine Ridge&offer_type=short_stay"
+        ),
         USER,
     )
     assert not search.alerts_enabled

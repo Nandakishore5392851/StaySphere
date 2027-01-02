@@ -27,7 +27,7 @@ async def enforce_ai_rate_limit(
     limit: int,
     seconds: int,
 ) -> None:
-    """Enforce a Redis-backed IP budget for AI endpoints when rate limiting is active."""
+    """Enforce Redis-backed IP rate limits for AI endpoints when active."""
     if settings.APP_ENV != "production" and not settings.PROPERTY_RATE_LIMIT_ENABLED:
         return
     host = request.client.host if request.client else "unknown"
@@ -81,7 +81,9 @@ async def generate_json(
         async with httpx.AsyncClient(timeout=settings.GEMINI_TIMEOUT_SECONDS) as client:
             response = await client.post(url, json=payload, headers=headers)
     except httpx.TimeoutException as exc:
-        logger.warning("Gemini request timed out after %.1fs", settings.GEMINI_TIMEOUT_SECONDS)
+        logger.warning(
+            "Gemini request timed out after %.1fs", settings.GEMINI_TIMEOUT_SECONDS
+        )
         raise HTTPException(
             status_code=503,
             detail="AI service temporarily unavailable",
@@ -111,7 +113,9 @@ async def generate_json(
         text = data["candidates"][0]["content"]["parts"][0]["text"]
         parsed = json.loads(text)
     except (KeyError, IndexError, TypeError, ValueError) as exc:
-        logger.warning("Gemini returned unexpected JSON payload: %s", type(exc).__name__)
+        logger.warning(
+            "Gemini returned unexpected JSON payload: %s", type(exc).__name__
+        )
         raise HTTPException(
             status_code=503,
             detail="AI service temporarily unavailable",

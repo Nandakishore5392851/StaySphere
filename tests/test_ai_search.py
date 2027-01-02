@@ -85,17 +85,20 @@ async def test_ai_parse_search_success_and_validation(monkeypatch):
             "max_price_cents": 70000,
             "rooms": 2,
             "has_parking": True,
-            "applied_summary": "Long-term rentals in Riverton up to 700 EUR with 2 rooms and parking.",
+            "applied_summary": (
+                "Long-term rentals in Riverton up to 700 EUR with 2 rooms and parking."
+            ),
         }
     )
     monkeypatch.setattr("app.services.ai_search_service.generate_json", mock_gen)
 
+    query = "2 room apartment in Riverton for rent under 700 EUR with parking"
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://testserver"
     ) as client:
         res = await client.post(
             "/properties/ai-parse-search",
-            json={"query": "2 room apartment in Riverton for rent under 700 EUR with parking"},
+            json={"query": query},
         )
         short = await client.post("/properties/ai-parse-search", json={"query": "hi"})
 
@@ -139,7 +142,9 @@ async def test_ai_parse_search_rate_limit(monkeypatch):
 async def test_parse_natural_language_search_direct(monkeypatch):
     monkeypatch.setattr(
         "app.services.ai_search_service.generate_json",
-        AsyncMock(return_value={"city": "Northport", "applied_summary": "City: Northport"}),
+        AsyncMock(
+            return_value={"city": "Northport", "applied_summary": "City: Northport"}
+        ),
     )
     result = await parse_natural_language_search("apartment in Northport")
     assert result.filters.city == "Northport"

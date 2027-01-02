@@ -90,7 +90,9 @@ async def test_publish_search_update_and_withdraw(service):
     page = await service.search(city="north", offer_type="sale")
     assert page.total == 1
     assert page.items[0].price_cents == 15600000
-    assert (await service.get_public(listing.id)).title == "Apartment in Riverside District"
+    assert (
+        await service.get_public(listing.id)
+    ).title == "Apartment in Riverside District"
     assert (await service.search(offer_type="short_stay")).total == 0
     assert (await service.search(city="%")).total == 0
 
@@ -117,7 +119,9 @@ async def test_ownership_and_pagination(service):
                 await service.update(listing_id, PropertyListingWrite(**data), actor)
         assert error.value.status_code == 403
     assert (await service.search(owner_id=2)).total == 0
-    await service.create(PropertyListingWrite(**payload(title="Second apartment")), owner)
+    await service.create(
+        PropertyListingWrite(**payload(title="Second apartment")), owner
+    )
     page = await service.search(owner_id=1, limit=1)
     assert page.total == 2 and page.has_next
     assert page.items[0].title == "Second apartment"

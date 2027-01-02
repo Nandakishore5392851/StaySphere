@@ -23,9 +23,7 @@ def add_stay_notifications(db, stay: Stay, owner_id: int):
             "Guest cancelled reservation" if cancelled else "New apartment reservation",
             "The dates are available for booking again."
             if cancelled
-            else (
-                f"Guests: {stay.guests}. Total: {amount}. Payment at host."
-            ),
+            else (f"Guests: {stay.guests}. Total: {amount}. Payment at host."),
         ),
     ):
         db.add(
