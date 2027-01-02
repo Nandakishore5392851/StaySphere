@@ -64,7 +64,7 @@ for (const mobile of [false, true]) {
       return route.fulfill({ status: 204 });
     });
     await page.goto("/account/security");
-    await expect(page.getByRole("alert")).toContainText("Account failed to load");
+    await expect(page.getByRole("alert")).toContainText("Unable to load account");
     await expect(page.getByRole("button", { name: "Sign out all devices" })).toHaveCount(0);
     unavailable = false;
     await page.getByRole("button", { name: "Try again" }).click();
