@@ -64,8 +64,12 @@ async def test_review_summary_caches_and_invalidates_on_create(
     async def fake_delete_cache(key: str):
         fake_redis.pop(key, None)
 
-    monkeypatch.setattr("app.services.property_review_service.get_cache", fake_get_cache)
-    monkeypatch.setattr("app.services.property_review_service.set_cache", fake_set_cache)
+    monkeypatch.setattr(
+        "app.services.property_review_service.get_cache", fake_get_cache
+    )
+    monkeypatch.setattr(
+        "app.services.property_review_service.set_cache", fake_set_cache
+    )
     monkeypatch.setattr(
         "app.services.property_review_service.delete_cache", fake_delete_cache
     )

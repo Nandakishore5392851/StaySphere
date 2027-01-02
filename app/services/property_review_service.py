@@ -79,7 +79,10 @@ class PropertyReviewService:
         try:
             await delete_cache(review_summary_cache_key(stay.property_id))
         except (RedisError, OSError):
-            logger.warning("Failed to invalidate review summary cache for property %s", stay.property_id)
+            logger.warning(
+                "Failed to invalidate review summary cache for property %s",
+                stay.property_id,
+            )
         return review
 
     async def public(self, property_id, offset=0, limit=10):
@@ -182,7 +185,8 @@ class PropertyReviewService:
         system_prompt = (
             "You summarize verified guest reviews for a short-stay apartment listing. "
             "Respond in clear, neutral English. "
-            "Return a concise 2-3 sentence summary, up to 3 short pros, and up to 3 short cons "
+            "Return a concise 2-3 sentence summary, up to 3 short pros, "
+            "and up to 3 short cons "
             "(empty list if no clear cons are mentioned). Do not invent facts."
         )
         raw = await generate_json(
@@ -192,14 +196,10 @@ class PropertyReviewService:
         )
         summary_text = raw.get("summary")
         pros = [
-            str(item).strip()
-            for item in (raw.get("pros") or [])
-            if str(item).strip()
+            str(item).strip() for item in (raw.get("pros") or []) if str(item).strip()
         ][:3]
         cons = [
-            str(item).strip()
-            for item in (raw.get("cons") or [])
-            if str(item).strip()
+            str(item).strip() for item in (raw.get("cons") or []) if str(item).strip()
         ][:3]
 
         payload = dict(
@@ -218,5 +218,7 @@ class PropertyReviewService:
                 cache_key, payload, ttl_seconds=REVIEW_SUMMARY_CACHE_TTL_SECONDS
             )
         except (RedisError, OSError):
-            logger.warning("Failed to cache review summary for property %s", property_id)
+            logger.warning(
+                "Failed to cache review summary for property %s", property_id
+            )
         return payload

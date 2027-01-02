@@ -72,9 +72,7 @@ async def remind_stay(db, stay_id, now):
             if previous is not None:
                 continue
             label = "Arrival" if kind == "arrival" else "Departure"
-            time_text = (
-                f" at {event_time}" if event_time else " (check time with host)"
-            )
+            time_text = f" at {event_time}" if event_time else " (check time with host)"
             db.add(
                 Notification(
                     user_id=user_id,

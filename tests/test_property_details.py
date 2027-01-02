@@ -68,7 +68,11 @@ async def test_details_persist_filter_before_pagination_and_clear(service):
         has_parking=True,
         has_terrace=True,
     )
-    await create(property_type="house", neighborhood="Riverside District 100X", has_parking=False)
+    await create(
+        property_type="house",
+        neighborhood="Riverside District 100X",
+        has_parking=False,
+    )
     await create()  # Unknown is neither true nor false.
     filters = dict(
         property_type="apartment",

@@ -35,7 +35,9 @@ async def public_review_summary(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    return await PropertyReviewService(db).summarize_public(property_id, request=request)
+    return await PropertyReviewService(db).summarize_public(
+        property_id, request=request
+    )
 
 
 @router.get("/stays/{stay_id}/review", response_model=PropertyReviewRead | None)

@@ -8,7 +8,8 @@ PROBLEMS = {
         "Reconnect the source or contact an administrator."
     ),
     "blocked_empty": (
-        "An empty calendar would remove all blocks from this source, so the import was stopped."
+        "An empty calendar would remove all blocks from this source, "
+        "so the import was stopped."
     ),
 }
 

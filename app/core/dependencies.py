@@ -61,7 +61,8 @@ async def require_verified_user(
     if not settings.DEMO_MODE and current_user.email_verified is not True:
         raise HTTPException(
             403,
-            "Please verify your email address at /verify-email before making a new booking or inquiry.",
+            "Please verify your email address at /verify-email before making a new "
+            "booking or inquiry.",
         )
     return current_user
 

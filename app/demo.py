@@ -55,7 +55,15 @@ async def populate(session):
     await session.flush()
     for title, city, offer, price, area, rooms, key in (
         ("Demo riverside studio", "Riverton", "short_stay", 6500, 32, 0, "demo/river"),
-        ("Demo apartment with terrace", "Northport", "long_term", 55000, 58, 2, "demo/garden"),
+        (
+            "Demo apartment with terrace",
+            "Northport",
+            "long_term",
+            55000,
+            58,
+            2,
+            "demo/garden",
+        ),
         ("Demo family apartment", "Lakeview", "sale", 12500000, 76, 3, "demo/home"),
     ):
         venue = Venue(
@@ -69,7 +77,8 @@ async def populate(session):
             city=city,
             offer_type=offer,
             description=(
-                "Fictional listing for testing the application. The image is an illustration, "
+                "Fictional listing for testing the application. "
+                "The image is an illustration, "
                 "not a photo of a real property. Do not enter real personal data."
             ),
             area_sqm=area,

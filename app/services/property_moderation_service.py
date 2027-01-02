@@ -288,7 +288,8 @@ class PropertyModerationService:
                     title="Listing moderation update",
                     message=(
                         f"Listing #{listing.id}: {listing.title}. "
-                        "Open moderation to check the report status or review the decision."
+                        "Open moderation to check the report status or review "
+                        "the decision."
                     ),
                     action_path="/moderation",
                     deduplication_key=f"moderation:{event.id}:user:{recipient}",
